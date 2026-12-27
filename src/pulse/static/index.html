@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulse — Earthquake Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f0f2f5;
+      --border: #dfe3ea;
+      --border-subtle: #ebeef3;
+      --text: #111827;
+      --text-muted: #5b6474;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-fg: #ffffff;
+      --primary-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --ok: #16a34a;
+      --ok-soft: #f0fdf4;
+      --code-bg: #f3f4f6;
+      --mark-bg: #fef08a;
+      --mark-fg: #111827;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+      --radius: 10px;
+      --radius-sm: 7px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0f1117;
+      --surface: #171a23;
+      --surface-alt: #1f2430;
+      --border: #2c3344;
+      --border-subtle: #232836;
+      --text: #f3f4f6;
+      --text-muted: #9aa3b2;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-fg: #ffffff;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.16);
+      --code-bg: #11131a;
+      --mark-bg: #854d0e;
+      --mark-fg: #fef9c3;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.45;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .status-line {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--ok);
+      flex-shrink: 0;
+    }
+    .status-dot.loading { background: var(--warn); animation: blink 0.9s ease-in-out infinite; }
+    .status-dot.error { background: var(--danger); }
+    @keyframes blink { 50% { opacity: 0.35; } }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons & segmented controls */
+    .segmented {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .segmented button:hover { color: var(--text); }
+    .segmented button.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-alt); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-fg);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    .btn-sm { padding: 4px 9px; font-size: 12px; }
+    .btn-ghost { border-color: transparent; background: transparent; color: var(--text-muted); }
+    .btn-ghost:hover:not(:disabled) { background: var(--surface-alt); color: var(--text); }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+    }
+
+    /* Alert */
+    .alert {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--danger);
+      background: var(--danger-soft);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .alert.visible { display: flex; }
+
+    /* Cards & KPI row */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi {
+      padding: 14px 16px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      margin-top: 4px;
+    }
+    .kpi-value.danger { color: var(--danger); }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Magnitude Histogram */
+    .chart-card {
+      padding: 14px 16px;
+    }
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .chart-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .chart-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .histogram {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      align-items: end;
+      height: 92px;
+    }
+    .hist-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
+      height: 100%;
+      background: transparent;
+      border: 0;
+      padding: 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--text);
+      font: inherit;
+    }
+    .hist-col:hover { background: var(--surface-alt); }
+    .hist-col.active { background: var(--primary-soft); outline: 1px solid var(--primary); }
+    .hist-count {
+      font-size: 12px;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+    }
+    .hist-bar-wrap {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .hist-bar {
+      width: 100%;
+      max-width: 56px;
+      min-height: 3px;
+      border-radius: 4px 4px 2px 2px;
+      transition: height 0.2s ease, opacity 0.15s;
+    }
+    .hist-label {
+      font-size: 12px;
+      font-family: var(--mono);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Filter panel */
+    .filters-card {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 260px;
+      min-width: 0;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 8px 34px 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      display: none;
+      place-items: center;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .search-clear:hover { background: var(--surface-alt); color: var(--text); }
+    .search-clear.visible { display: grid; }
+
+    .preset-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--text); background: var(--surface-alt); }
+    .chip.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .prefs-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .prefs-grid.collapsed { display: none; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .field label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+    }
+    .field input[type="number"] { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+    .range-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .prefs-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .active-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+    }
+    .pill button {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .pill button:hover { color: var(--text); }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text-muted);
+      user-select: none;
+    }
+    .toggle-label input { accent-color: var(--primary); }
+
+    /* Table */
+    .table-card { overflow: hidden; }
+
+    .table-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    thead th.sortable { cursor: pointer; }
+    thead th.sortable:hover { color: var(--text); }
+
+    tbody td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: var(--surface-alt); }
+
+    .mag-badge {
+      display: inline-block;
+      min-width: 44px;
+      text-align: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .mag-high { background: var(--danger); color: #fff; }
+    .mag-med { background: var(--warn-soft); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); }
+    .mag-low { background: var(--primary-soft); color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent); }
+    .mag-minor { background: var(--surface-alt); color: var(--text-muted); border: 1px solid var(--border); }
+
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .muted { color: var(--text-muted); }
+    .nowrap { white-space: nowrap; }
+    .rel-time { font-size: 12px; color: var(--text-muted); margin-left: 8px; }
+
+    mark {
+      background: var(--mark-bg);
+      color: var(--mark-fg);
+      border-radius: 2px;
+      padding: 0 1px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+    }
+
+    /* Pagination */
+    .pager {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .pager-controls { display: flex; align-items: center; gap: 6px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 720px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-title { font-size: 15px; font-weight: 600; margin: 0; }
+    .modal-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--surface-alt);
+    }
+    .modal-body {
+      padding: 14px 16px;
+      overflow: auto;
+      background: var(--code-bg);
+      flex: 1;
+    }
+    .modal-body pre {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre;
+    }
+    .modal-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 900px) {
+      .prefs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .prefs-grid { grid-template-columns: 1fr; }
+      .histogram { gap: 4px; }
+      .hist-label { font-size: 11px; }
+      .rel-time { display: block; margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">P</div>
+        <div>
+          <h1 class="brand-title">Pulse Earthquake Dashboard</h1>
+          <div class="status-line">
+            <span id="status-dot" class="status-dot loading" aria-hidden="true"></span>
+            <span id="status-text">Loading feed…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="segmented" role="group" aria-label="Time window">
+          <button type="button" data-window="hour">Hour</button>
+          <button type="button" data-window="day">Day</button>
+          <button type="button" data-window="week">Week</button>
+        </div>
+        <button id="fetch-btn" type="button" class="btn btn-primary">Fetch Feed</button>
+        <button id="export-btn" type="button" class="btn">Export</button>
+        <button id="theme-btn" type="button" class="btn" aria-label="Toggle light or dark theme" title="Toggle theme">Theme</button>
+      </div>
+    </header>
+
+    <!-- Error banner -->
+    <div id="error-banner" class="alert" role="alert">
+      <span id="error-text"></span>
+      <button type="button" class="btn btn-sm" onclick="dismissError()">Dismiss</button>
+    </div>
+
+    <!-- KPI Row -->
+    <section class="kpi-grid" aria-label="Summary metrics">
+      <div class="card kpi">
+        <div class="kpi-label">Showing</div>
+        <div id="kpi-showing" class="kpi-value">—</div>
+        <div id="kpi-showing-sub" class="kpi-sub">All valid records</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-label">Strongest</div>
+        <div id="kpi-max" class="kpi-value danger">—</div>
+        <div id="kpi-max-place" class="kpi-sub">—</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-label">Average Mag</div>
+        <div id="kpi-avg" class="kpi-value">—</div>
+        <div id="kpi-range" class="kpi-sub">Range —</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-label">Skipped</div>
+        <div id="kpi-skipped" class="kpi-value">—</div>
+        <div class="kpi-sub">Invalid feed records</div>
+      </div>
+    </section>
+
+    <!-- Interactive Magnitude Histogram -->
+    <section class="card chart-card" aria-label="Magnitude distribution">
+      <div class="chart-head">
+        <div class="chart-title">Magnitude Distribution (all valid records)</div>
+        <div class="chart-hint">Click any bar to filter that band · click again to clear</div>
+      </div>
+      <div id="histogram" class="histogram"></div>
+    </section>
+
+    <!-- Search & Filter Preferences -->
+    <section class="card filters-card" aria-label="Search and filter preferences">
+      <div class="search-row">
+        <div class="search-wrap">
+          <input
+            id="search-input"
+            class="search-input"
+            type="search"
+            placeholder="Search by place or event ID… (press /)"
+            aria-label="Search by place or event ID"
+            autocomplete="off"
+          />
+          <button id="search-clear" class="search-clear" type="button" aria-label="Clear search">×</button>
+        </div>
+
+        <div class="preset-group" role="group" aria-label="Magnitude presets">
+          <button type="button" class="chip" data-preset="all">All</button>
+          <button type="button" class="chip" data-preset="2.5">M2.5+</button>
+          <button type="button" class="chip" data-preset="4.0">M4.0+</button>
+          <button type="button" class="chip" data-preset="5.0">M5.0+</button>
+        </div>
+
+        <button id="toggle-prefs-btn" type="button" class="btn btn-sm" aria-expanded="true">
+          Filters
+        </button>
+      </div>
+
+      <div id="prefs-grid" class="prefs-grid">
+        <div class="field">
+          <label for="min-mag">Magnitude range (Min / Max)</label>
+          <div class="range-pair">
+            <input id="min-mag" type="number" step="0.1" placeholder="Min" aria-label="Minimum magnitude" />
+            <input id="max-mag" type="number" step="0.1" placeholder="Max" aria-label="Maximum magnitude" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="time-filter">Time range</label>
+          <select id="time-filter">
+            <option value="all">All in feed window</option>
+            <option value="0.25">Last 15 minutes</option>
+            <option value="0.5">Last 30 minutes</option>
+            <option value="1">Last 1 hour</option>
+            <option value="2">Last 2 hours</option>
+            <option value="3">Last 3 hours</option>
+            <option value="6">Last 6 hours</option>
+            <option value="9">Last 9 hours</option>
+            <option value="12">Last 12 hours</option>
+            <option value="18">Last 18 hours</option>
+            <option value="24">Last 24 hours</option>
+            <option value="48">Last 2 days</option>
+            <option value="72">Last 3 days</option>
+            <option value="96">Last 4 days</option>
+            <option value="120">Last 5 days</option>
+            <option value="144">Last 6 days</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="sort-select">Sort order</label>
+          <select id="sort-select">
+            <option value="mag:desc">Strongest first</option>
+            <option value="mag:asc">Weakest first</option>
+            <option value="time_ms:desc">Newest first</option>
+            <option value="time_ms:asc">Oldest first</option>
+            <option value="place:asc">Place (A–Z)</option>
+            <option value="place:desc">Place (Z–A)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="page-size">Rows per page</label>
+          <select id="page-size">
+            <option value="25">25 rows</option>
+            <option value="50">50 rows</option>
+            <option value="100">100 rows</option>
+            <option value="all">Show all</option>
+          </select>
+        </div>
+
+        <div class="field" style="justify-content: center; gap: 7px;">
+          <label class="toggle-label">
+            <input id="show-ids" type="checkbox" />
+            <span>Show event IDs</span>
+          </label>
+          <label class="toggle-label">
+            <input id="show-relative" type="checkbox" />
+            <span>Show relative time</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="prefs-footer">
+        <div id="active-pills" class="active-pills"></div>
+        <div style="display: flex; align-items: center; gap: 10px; margin-left: auto;">
+          <span>Preferences saved automatically</span>
+          <button id="reset-btn" type="button" class="btn btn-sm btn-ghost">Reset filters</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Table -->
+    <section class="card table-card" aria-label="Earthquake records">
+      <div class="table-meta">
+        <span id="table-meta-text">Waiting for data…</span>
+        <span id="table-page-hint"></span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="sortable" data-sort="mag" style="width: 110px;">Magnitude <span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="place">Place <span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="time_ms" style="width: 245px;">Time (local) <span class="sort-ind"></span></th>
+              <th id="id-col-header" style="width: 140px; display: none;">Event ID</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <tr><td colspan="4" class="empty-state">Loading earthquake feed…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="pager" class="pager">
+        <span id="pager-summary"></span>
+        <div class="pager-controls">
+          <button id="pg-first" type="button" class="btn btn-sm">First</button>
+          <button id="pg-prev" type="button" class="btn btn-sm">Prev</button>
+          <span id="pg-info" class="mono" style="padding: 0 6px;"></span>
+          <button id="pg-next" type="button" class="btn btn-sm">Next</button>
+          <button id="pg-last" type="button" class="btn btn-sm">Last</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="export-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="export-title">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="export-title" class="modal-title">Export Report</h2>
+        <button id="export-close" type="button" class="btn btn-sm">Close</button>
+      </div>
+      <div class="modal-toolbar">
+        <div class="segmented" role="group" aria-label="Export scope">
+          <button type="button" data-scope="filtered" class="active">Filtered</button>
+          <button type="button" data-scope="top10">Top 10</button>
+          <button type="button" data-scope="all">All valid</button>
+        </div>
+        <span id="export-count" class="muted" style="font-size: 12px;"></span>
+      </div>
+      <div class="modal-body">
+        <pre id="export-preview"></pre>
+      </div>
+      <div class="modal-foot">
+        <button id="copy-md-btn" type="button" class="btn">Copy Markdown</button>
+        <button id="dl-csv-btn" type="button" class="btn">Download CSV</button>
+        <button id="dl-md-btn" type="button" class="btn btn-primary">Download report.md</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "pulse.dashboard.prefs.v1";
+    const THEME_KEY = "pulse.dashboard.theme.v1";
+
+    const DEFAULT_PREFS = {
+      window: "day",
+      query: "",
+      minMag: "",
+      maxMag: "",
+      timeHours: "all",
+      sort: "mag:desc",
+      pageSize: "50",
+      showIds: false,
+      showRelative: true,
+      prefsOpen: true,
+    };
+
+    const BANDS = [
+      { id: "lt1", label: "< 1.0",   min: null, max: 0.999, color: "#94a3b8" },
+      { id: "1-2", label: "1.0–1.9", min: 1.0,  max: 1.999, color: "#60a5fa" },
+      { id: "2-3", label: "2.0–2.9", min: 2.0,  max: 2.999, color: "#3b82f6" },
+      { id: "3-4", label: "3.0–3.9", min: 3.0,  max: 3.999, color: "#f59e0b" },
+      { id: "4-5", label: "4.0–4.9", min: 4.0,  max: 4.999, color: "#f97316" },
+      { id: "5p",  label: "5.0+",    min: 5.0,  max: null,  color: "#ef4444" },
+    ];
+
+    let prefs = loadPrefs();
+    let feed = { window: prefs.window, valid: 0, skipped: 0, fetched_at: null, quakes: [] };
+    let filteredQuakes = [];
+    let currentPage = 1;
+    let exportScope = "filtered";
+    let loading = false;
+
+    function loadPrefs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_PREFS };
+        const parsed = JSON.parse(raw);
+        return { ...DEFAULT_PREFS, ...parsed };
+      } catch {
+        return { ...DEFAULT_PREFS };
+      }
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+      } catch {
+        // Ignore storage quota / privacy errors
+      }
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      document.getElementById("theme-btn").textContent = theme === "dark" ? "Light" : "Dark";
+    }
+
+    function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch {}
+      const preferred = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      applyTheme(preferred);
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function highlightText(text, query) {
+      const raw = String(text);
+      const q = query.trim();
+      if (!q) return escapeHtml(raw);
+      const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp(`(${escapedQ})`, "gi");
+      return raw
+        .split(re)
+        .map((part, idx) => (idx % 2 === 1 ? `<mark>${escapeHtml(part)}</mark>` : escapeHtml(part)))
+        .join("");
+    }
+
+    function formatRelative(timeMs) {
+      const diffSec = Math.max(0, Math.round((Date.now() - timeMs) / 1000));
+      if (diffSec < 60) return "just now";
+      const min = Math.round(diffSec / 60);
+      if (min < 60) return `${min}m ago`;
+      const hrs = Math.round(min / 60);
+      if (hrs < 48) return `${hrs}h ago`;
+      return `${Math.round(hrs / 24)}d ago`;
+    }
+
+    function magClass(mag) {
+      if (mag >= 5.0) return "mag-high";
+      if (mag >= 4.0) return "mag-med";
+      if (mag >= 2.5) return "mag-low";
+      return "mag-minor";
+    }
+
+    function setStatus(state, text) {
+      const dot = document.getElementById("status-dot");
+      dot.className = "status-dot" + (state === "ok" ? "" : ` ${state}`);
+      document.getElementById("status-text").textContent = text;
+    }
+
+    function showError(msg) {
+      document.getElementById("error-text").textContent = msg;
+      document.getElementById("error-banner").classList.add("visible");
+    }
+
+    function dismissError() {
+      document.getElementById("error-banner").classList.remove("visible");
+    }
+
+    function syncControlsFromPrefs() {
+      document.querySelectorAll("[data-window]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.window === prefs.window);
+      });
+      document.getElementById("search-input").value = prefs.query;
+      document.getElementById("search-clear").classList.toggle("visible", prefs.query.length > 0);
+      document.getElementById("min-mag").value = prefs.minMag;
+      document.getElementById("max-mag").value = prefs.maxMag;
+      const span = { hour: 1, day: 24, week: 168 }[prefs.window];
+      if (prefs.timeHours !== "all" && Number(prefs.timeHours) >= span) {
+        prefs.timeHours = "all";
+        savePrefs();
+      }
+      document.querySelectorAll("#time-filter option").forEach((o) => {
+        o.hidden = o.disabled = o.value !== "all" && Number(o.value) >= span;
+      });
+      document.getElementById("time-filter").value = prefs.timeHours;
+      document.getElementById("sort-select").value = prefs.sort;
+      document.getElementById("page-size").value = prefs.pageSize;
+      document.getElementById("show-ids").checked = !!prefs.showIds;
+      document.getElementById("show-relative").checked = !!prefs.showRelative;
+
+      const grid = document.getElementById("prefs-grid");
+      grid.classList.toggle("collapsed", !prefs.prefsOpen);
+      const toggleBtn = document.getElementById("toggle-prefs-btn");
+      toggleBtn.setAttribute("aria-expanded", String(!!prefs.prefsOpen));
+
+      const minVal = prefs.minMag;
+      const maxVal = prefs.maxMag;
+      document.querySelectorAll("[data-preset]").forEach((chip) => {
+        const p = chip.dataset.preset;
+        const active =
+          (p === "all" && minVal === "" && maxVal === "") ||
+          (p !== "all" && minVal === p && maxVal === "");
+        chip.classList.toggle("active", active);
+      });
+    }
+
+    function parseOptNumber(str) {
+      if (str === "" || str === null || str === undefined) return null;
+      const num = Number(str);
+      return Number.isFinite(num) ? num : null;
+    }
+
+    function computeFiltered() {
+      const q = prefs.query.trim().toLowerCase();
+      const min = parseOptNumber(prefs.minMag);
+      const max = parseOptNumber(prefs.maxMag);
+      const hours = prefs.timeHours === "all" ? null : Number(prefs.timeHours);
+      const cutoff = hours !== null ? Date.now() - hours * 3600 * 1000 : null;
+
+      const rows = feed.quakes.filter((r) => {
+        if (min !== null && r.mag < min) return false;
+        if (max !== null && r.mag > max) return false;
+        if (cutoff !== null && r.time_ms < cutoff) return false;
+        if (q && !r.place.toLowerCase().includes(q) && !r.id.toLowerCase().includes(q)) {
+          return false;
+        }
+        return true;
+      });
+
+      const [key, dir] = prefs.sort.split(":");
+      const mult = dir === "asc" ? 1 : -1;
+      rows.sort((a, b) => {
+        const av = a[key];
+        const bv = b[key];
+        if (typeof av === "number" && typeof bv === "number") return (av - bv) * mult;
+        return String(av).localeCompare(String(bv)) * mult;
+      });
+
+      filteredQuakes = rows;
+    }
+
+    function renderKpis() {
+      const total = feed.valid;
+      const shown = filteredQuakes.length;
+      document.getElementById("kpi-showing").textContent = `${shown}`;
+      document.getElementById("kpi-showing-sub").textContent =
+        shown === total ? `All ${total} valid records` : `of ${total} valid records`;
+
+      document.getElementById("kpi-skipped").textContent = `${feed.skipped}`;
+
+      if (shown === 0) {
+        document.getElementById("kpi-max").textContent = "—";
+        document.getElementById("kpi-max-place").textContent = "No matching events";
+        document.getElementById("kpi-avg").textContent = "—";
+        document.getElementById("kpi-range").textContent = "Range —";
+        return;
+      }
+
+      let maxRow = filteredQuakes[0];
+      let minMag = filteredQuakes[0].mag;
+      let sum = 0;
+      for (const r of filteredQuakes) {
+        if (r.mag > maxRow.mag) maxRow = r;
+        if (r.mag < minMag) minMag = r.mag;
+        sum += r.mag;
+      }
+      document.getElementById("kpi-max").textContent = maxRow.mag.toFixed(1);
+      document.getElementById("kpi-max-place").textContent = maxRow.place;
+      document.getElementById("kpi-max-place").title = maxRow.place;
+      document.getElementById("kpi-avg").textContent = (sum / shown).toFixed(2);
+      document.getElementById("kpi-range").textContent = `Range ${minMag.toFixed(1)} – ${maxRow.mag.toFixed(1)}`;
+    }
+
+    function activeBandId() {
+      const min = parseOptNumber(prefs.minMag);
+      const max = parseOptNumber(prefs.maxMag);
+      for (const b of BANDS) {
+        const minOk = b.min === null ? min === null : min === b.min;
+        const maxOk = b.max === null ? max === null : max === b.max;
+        if (minOk && maxOk) return b.id;
+      }
+      return null;
+    }
+
+    function renderHistogram() {
+      const counts = BANDS.map((b) =>
+        feed.quakes.filter((q) => {
+          if (b.min !== null && q.mag < b.min) return false;
+          if (b.max !== null && q.mag > b.max) return false;
+          return true;
+        }).length
+      );
+      const maxCount = Math.max(1, ...counts);
+      const selected = activeBandId();
+
+      document.getElementById("histogram").innerHTML = BANDS.map((b, i) => {
+        const c = counts[i];
+        const pct = c === 0 ? 0 : Math.max(8, Math.round((c / maxCount) * 100));
+        const active = selected === b.id ? " active" : "";
+        return `
+          <button type="button" class="hist-col${active}" data-band="${b.id}" title="${b.label}: ${c} events">
+            <span class="hist-count">${c}</span>
+            <div class="hist-bar-wrap">
+              <div class="hist-bar" style="height: ${pct}%; background: ${b.color}; opacity: ${selected && selected !== b.id ? 0.38 : 1};"></div>
+            </div>
+            <span class="hist-label">${b.label}</span>
+          </button>`;
+      }).join("");
+
+      document.querySelectorAll("[data-band]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const band = BANDS.find((b) => b.id === btn.dataset.band);
+          if (!band) return;
+          if (activeBandId() === band.id) {
+            prefs.minMag = "";
+            prefs.maxMag = "";
+          } else {
+            prefs.minMag = band.min === null ? "" : String(band.min);
+            prefs.maxMag = band.max === null ? "" : String(band.max);
+          }
+          currentPage = 1;
+          savePrefs();
+          renderAll();
+        });
+      });
+    }
+
+    function renderActivePills() {
+      const pills = [];
+      if (prefs.query.trim()) {
+        pills.push({ label: `Search: "${prefs.query.trim()}"`, clear: () => { prefs.query = ""; } });
+      }
+      if (prefs.minMag !== "") {
+        pills.push({ label: `Min mag ≥ ${prefs.minMag}`, clear: () => { prefs.minMag = ""; } });
+      }
+      if (prefs.maxMag !== "") {
+        pills.push({ label: `Max mag ≤ ${prefs.maxMag}`, clear: () => { prefs.maxMag = ""; } });
+      }
+      if (prefs.timeHours !== "all") {
+        pills.push({ label: `Last ${prefs.timeHours}h`, clear: () => { prefs.timeHours = "all"; } });
+      }
+
+      const container = document.getElementById("active-pills");
+      if (!pills.length) {
+        container.innerHTML = `<span class="muted">No active filters</span>`;
+      } else {
+        container.innerHTML = pills
+          .map((p, idx) => `<span class="pill">${escapeHtml(p.label)}<button type="button" data-clear-pill="${idx}" aria-label="Remove filter">×</button></span>`)
+          .join("");
+        container.querySelectorAll("[data-clear-pill]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            pills[Number(btn.dataset.clearPill)].clear();
+            currentPage = 1;
+            savePrefs();
+            renderAll();
+          });
+        });
+      }
+    }
+
+    function renderTable() {
+      const [sortKey, sortDir] = prefs.sort.split(":");
+      document.querySelectorAll("thead th.sortable").forEach((th) => {
+        const ind = th.querySelector(".sort-ind");
+        ind.textContent = th.dataset.sort === sortKey ? (sortDir === "asc" ? "↑" : "↓") : "";
+      });
+
+      const idHeader = document.getElementById("id-col-header");
+      idHeader.style.display = prefs.showIds ? "" : "none";
+
+      const total = filteredQuakes.length;
+      const showAll = prefs.pageSize === "all";
+      const pageSize = showAll ? Math.max(1, total) : Number(prefs.pageSize);
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const startIdx = showAll ? 0 : (currentPage - 1) * pageSize;
+      const pageRows = showAll ? filteredQuakes : filteredQuakes.slice(startIdx, startIdx + pageSize);
+
+      const meta = document.getElementById("table-meta-text");
+      if (total === 0) {
+        meta.textContent = `0 matching events (out of ${feed.valid} valid)`;
+      } else {
+        meta.textContent = `Showing ${startIdx + 1}–${startIdx + pageRows.length} of ${total} matching event${total === 1 ? "" : "s"}`;
+      }
+      document.getElementById("table-page-hint").textContent =
+        feed.window ? `Feed window: ${feed.window}` : "";
+
+      const colSpan = prefs.showIds ? 4 : 3;
+      const tbody = document.getElementById("tbody");
+      if (pageRows.length === 0) {
+        const msg = feed.valid === 0 && loading
+          ? "Loading earthquake feed…"
+          : "No earthquakes match your current search or filter preferences.";
+        const action = feed.valid > 0
+          ? `<div style="margin-top:10px;"><button type="button" class="btn btn-sm" onclick="resetFilters()">Reset filters</button></div>`
+          : "";
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" class="empty-state">${escapeHtml(msg)}${action}</td></tr>`;
+      } else {
+        tbody.innerHTML = pageRows.map((r) => {
+          const rel = prefs.showRelative ? `<span class="rel-time">${escapeHtml(formatRelative(r.time_ms))}</span>` : "";
+          const idCell = prefs.showIds
+            ? `<td class="mono muted nowrap" style="font-size:12px;">${highlightText(r.id, prefs.query)}</td>`
+            : "";
+          return `
+            <tr>
+              <td class="nowrap"><span class="mag-badge ${magClass(r.mag)}">${r.mag.toFixed(1)}</span></td>
+              <td>${highlightText(r.place, prefs.query)}</td>
+              <td class="mono nowrap" style="font-size:12px;">${escapeHtml(new Date(r.time_ms).toLocaleString())}${rel}</td>
+              ${idCell}
+            </tr>`;
+        }).join("");
+      }
+
+      const pager = document.getElementById("pager");
+      pager.style.display = total === 0 || showAll ? "none" : "flex";
+      document.getElementById("pager-summary").textContent =
+        `${startIdx + 1}–${startIdx + pageRows.length} of ${total}`;
+      document.getElementById("pg-info").textContent = `${currentPage} / ${totalPages}`;
+      document.getElementById("pg-first").disabled = currentPage <= 1;
+      document.getElementById("pg-prev").disabled = currentPage <= 1;
+      document.getElementById("pg-next").disabled = currentPage >= totalPages;
+      document.getElementById("pg-last").disabled = currentPage >= totalPages;
+    }
+
+    function renderAll() {
+      syncControlsFromPrefs();
+      computeFiltered();
+      renderKpis();
+      renderHistogram();
+      renderActivePills();
+      renderTable();
+    }
+
+    function resetFilters() {
+      prefs.query = "";
+      prefs.minMag = "";
+      prefs.maxMag = "";
+      prefs.timeHours = "all";
+      prefs.sort = "mag:desc";
+      currentPage = 1;
+      savePrefs();
+      renderAll();
+    }
+
+    async function loadFeed(windowName = prefs.window) {
+      if (loading) return;
+      loading = true;
+      dismissError();
+      prefs.window = windowName;
+      savePrefs();
+      syncControlsFromPrefs();
+
+      const btn = document.getElementById("fetch-btn");
+      btn.disabled = true;
+      btn.textContent = "Fetching…";
+      setStatus("loading", `Fetching ${windowName} feed from USGS…`);
+
+      try {
+        const res = await fetch(`/api/quakes?window=${encodeURIComponent(windowName)}`, {
+          cache: "no-store",
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        feed = data;
+        currentPage = 1;
+        const ts = new Date(data.fetched_at).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+        setStatus("ok", `${data.valid} valid · ${data.skipped} skipped · updated ${ts}`);
+        renderAll();
+      } catch (err) {
+        setStatus("error", `Fetch failed (${err.message})`);
+        showError(`Could not load the ${windowName} earthquake feed: ${err.message}`);
+        if (feed.quakes.length === 0) {
+          renderAll();
+        }
+      } finally {
+        loading = false;
+        btn.disabled = false;
+        btn.textContent = "Fetch Feed";
+        renderTable();
+      }
+    }
+
+    function rowsForExport() {
+      if (exportScope === "top10") return feed.quakes.slice(0, 10);
+      if (exportScope === "all") return feed.quakes;
+      return filteredQuakes;
+    }
+
+    function localStamp(ms) {
+      const d = new Date(ms);
+      const p = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+
+    function buildMarkdown(rows) {
+      const lines = [
+        "# Earthquake summary",
+        "",
+        `- Valid records: ${feed.valid}`,
+        `- Skipped records: ${feed.skipped}`,
+      ];
+      if (exportScope === "filtered") {
+        lines.push(`- Included rows (filtered): ${rows.length}`);
+      } else {
+        lines.push(`- Included rows: ${rows.length}`);
+      }
+      lines.push("", "| Magnitude | Place | Time (local) |", "|---|---|---|");
+      for (const r of rows) {
+        const place = r.place.replace(/\|/g, "\\|");
+        lines.push(`| ${r.mag.toFixed(1)} | ${place} | ${localStamp(r.time_ms)} |`);
+      }
+      return lines.join("\n") + "\n";
+    }
+
+    function buildCsv(rows) {
+      const cell = (v) => `"${String(v).replace(/"/g, '""')}"`;
+      const lines = ["id,magnitude,place,time_local"];
+      for (const r of rows) {
+        lines.push([cell(r.id), r.mag.toFixed(1), cell(r.place), cell(localStamp(r.time_ms))].join(","));
+      }
+      return lines.join("\n") + "\n";
+    }
+
+    function renderExportPreview() {
+      const rows = rowsForExport();
+      document.getElementById("export-count").textContent = `${rows.length} row${rows.length === 1 ? "" : "s"}`;
+      document.getElementById("export-preview").textContent = buildMarkdown(rows);
+      document.querySelectorAll("[data-scope]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.scope === exportScope);
+      });
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function openExportModal() {
+      renderExportPreview();
+      document.getElementById("export-modal").classList.add("open");
+    }
+
+    function closeExportModal() {
+      document.getElementById("export-modal").classList.remove("open");
+    }
+
+    // Wire events
+    document.querySelectorAll("[data-window]").forEach((btn) => {
+      btn.addEventListener("click", () => loadFeed(btn.dataset.window));
+    });
+
+    document.getElementById("fetch-btn").addEventListener("click", () => loadFeed(prefs.window));
+
+    document.getElementById("theme-btn").addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+      try { localStorage.setItem(THEME_KEY, next); } catch {}
+    });
+
+    let searchTimer = null;
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      const val = e.target.value;
+      document.getElementById("search-clear").classList.toggle("visible", val.length > 0);
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        prefs.query = val;
+        currentPage = 1;
+        savePrefs();
+        renderAll();
+      }, 100);
+    });
+
+    document.getElementById("search-clear").addEventListener("click", () => {
+      prefs.query = "";
+      currentPage = 1;
+      savePrefs();
+      renderAll();
+      document.getElementById("search-input").focus();
+    });
+
+    document.querySelectorAll("[data-preset]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const p = chip.dataset.preset;
+        prefs.minMag = p === "all" ? "" : p;
+        prefs.maxMag = "";
+        currentPage = 1;
+        savePrefs();
+        renderAll();
+      });
+    });
+
+    document.getElementById("toggle-prefs-btn").addEventListener("click", () => {
+      prefs.prefsOpen = !prefs.prefsOpen;
+      savePrefs();
+      syncControlsFromPrefs();
+    });
+
+    document.getElementById("min-mag").addEventListener("input", (e) => {
+      prefs.minMag = e.target.value;
+      currentPage = 1;
+      savePrefs();
+      renderAll();
+    });
+
+    document.getElementById("max-mag").addEventListener("input", (e) => {
+      prefs.maxMag = e.target.value;
+      currentPage = 1;
+      savePrefs();
+      renderAll();
+    });
+
+    document.getElementById("time-filter").addEventListener("change", (e) => {
+      prefs.timeHours = e.target.value;
+      currentPage = 1;
+      savePrefs();
+      renderAll();
+    });
+
+    document.getElementById("sort-select").addEventListener("change", (e) => {
+      prefs.sort = e.target.value;
+      currentPage = 1;
+      savePrefs();
+      renderAll();
+    });
+
+    document.getElementById("page-size").addEventListener("change", (e) => {
+      prefs.pageSize = e.target.value;
+      currentPage = 1;
+      savePrefs();
+      renderAll();
+    });
+
+    document.getElementById("show-ids").addEventListener("change", (e) => {
+      prefs.showIds = e.target.checked;
+      savePrefs();
+      renderTable();
+    });
+
+    document.getElementById("show-relative").addEventListener("change", (e) => {
+      prefs.showRelative = e.target.checked;
+      savePrefs();
+      renderTable();
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", resetFilters);
+
+    document.querySelectorAll("thead th.sortable").forEach((th) => {
+      th.addEventListener("click", () => {
+        const key = th.dataset.sort;
+        const [curKey, curDir] = prefs.sort.split(":");
+        const nextDir = curKey === key ? (curDir === "desc" ? "asc" : "desc") : key === "place" ? "asc" : "desc";
+        prefs.sort = `${key}:${nextDir}`;
+        currentPage = 1;
+        savePrefs();
+        renderAll();
+      });
+    });
+
+    document.getElementById("pg-first").addEventListener("click", () => { currentPage = 1; renderTable(); });
+    document.getElementById("pg-prev").addEventListener("click", () => { currentPage = Math.max(1, currentPage - 1); renderTable(); });
+    document.getElementById("pg-next").addEventListener("click", () => { currentPage += 1; renderTable(); });
+    document.getElementById("pg-last").addEventListener("click", () => {
+      const size = prefs.pageSize === "all" ? filteredQuakes.length : Number(prefs.pageSize);
+      currentPage = Math.max(1, Math.ceil(filteredQuakes.length / size));
+      renderTable();
+    });
+
+    // Export modal events
+    document.getElementById("export-btn").addEventListener("click", openExportModal);
+    document.getElementById("export-close").addEventListener("click", closeExportModal);
+    document.getElementById("export-modal").addEventListener("click", (e) => {
+      if (e.target.id === "export-modal") closeExportModal();
+    });
+    document.querySelectorAll("[data-scope]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        exportScope = btn.dataset.scope;
+        renderExportPreview();
+      });
+    });
+    document.getElementById("copy-md-btn").addEventListener("click", async () => {
+      const btn = document.getElementById("copy-md-btn");
+      try {
+        await navigator.clipboard.writeText(buildMarkdown(rowsForExport()));
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = "Copy Markdown"; }, 1400);
+      } catch {
+        btn.textContent = "Copy failed";
+        setTimeout(() => { btn.textContent = "Copy Markdown"; }, 1400);
+      }
+    });
+    document.getElementById("dl-md-btn").addEventListener("click", () => {
+      downloadFile("report.md", buildMarkdown(rowsForExport()), "text/markdown;charset=utf-8");
+    });
+    document.getElementById("dl-csv-btn").addEventListener("click", () => {
+      downloadFile(`pulse-${feed.window}.csv`, "\uFEFF" + buildCsv(rowsForExport()), "text/csv;charset=utf-8");
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeExportModal();
+        return;
+      }
+      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName || "")) {
+        e.preventDefault();
+        document.getElementById("search-input").focus();
+      }
+    });
+
+    // Boot
+    initTheme();
+    syncControlsFromPrefs();
+    loadFeed(prefs.window);
+  </script>
+</body>
+</html>
