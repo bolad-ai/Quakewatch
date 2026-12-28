@@ -14,7 +14,7 @@ async def run(window: str, output: Path) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="pulse", description="Summarise recent earthquakes")
+    parser = argparse.ArgumentParser(prog="quakewatch", description="Summarise recent earthquakes")
     parser.add_argument("--window", choices=["hour", "day", "week"], default="day")
     parser.add_argument("--output", type=Path, default=Path("report.md"))
     parser.add_argument("--gui", action="store_true", help="Launch the local web dashboard")

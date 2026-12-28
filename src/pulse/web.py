@@ -130,7 +130,7 @@ def serve(window: str = "day", port: int = 8765, open_browser: bool = True) -> N
     server = create_server(port=port, default_window=window)
     actual_port = server.server_address[1]
     url = f"http://127.0.0.1:{actual_port}"
-    print(f"pulse dashboard running at {url} (Ctrl+C to stop)")
+    print(f"quakewatch dashboard running at {url} (Ctrl+C to stop)")
     if open_browser:
         webbrowser.open(url)
     try:
