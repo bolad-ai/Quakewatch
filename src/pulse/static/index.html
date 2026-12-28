@@ -367,6 +367,10 @@
       font-size: 13px;
     }
 
+    #search-input::-webkit-search-cancel-button {
+      display: none;
+    }
+
     .search-clear {
       position: absolute;
       right: 6px;
@@ -976,16 +980,8 @@
         .replace(/'/g, "&#39;");
     }
 
-    function highlightText(text, query) {
-      const raw = String(text);
-      const q = query.trim();
-      if (!q) return escapeHtml(raw);
-      const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const re = new RegExp(`(${escapedQ})`, "gi");
-      return raw
-        .split(re)
-        .map((part, idx) => (idx % 2 === 1 ? `<mark>${escapeHtml(part)}</mark>` : escapeHtml(part)))
-        .join("");
+    function highlightText(text) {
+      return escapeHtml(String(text));
     }
 
     function formatRelative(timeMs) {
