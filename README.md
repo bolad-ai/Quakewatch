@@ -1,6 +1,5 @@
 # pulse-api-pipeline
-Async Python CLI tool that ingests live REST API data, validates JSON with Pydantic, and exports clean summary reports.
-
+Resilient async Python data pipeline (CLI + local web dashboard) that fetches live USGS earthquake feeds, retries transient errors with exponential backoff, validates records individually with Pydantic, and exports Markdown/CSV reports with automated CI testing.
 Data source: the USGS earthquake GeoJSON feed (no API key needed).
 
 ## Usage
